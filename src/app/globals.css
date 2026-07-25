@@ -1407,6 +1407,70 @@ a {
   }
 }
 
+html[lang="ka"] .hero h1 {
+  font-size: clamp(3.25rem, 6.8vw, 7.15rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+html[lang="ka"] .section-heading h2,
+html[lang="ka"] .principles-intro h2,
+html[lang="ka"] .roles-heading h2 {
+  font-size: clamp(2.4rem, 4.6vw, 4.9rem);
+  line-height: 1.14;
+  letter-spacing: -0.022em;
+}
+
+html[lang="ka"] .principle h3 {
+  font-size: clamp(1.08rem, 1.5vw, 1.4rem);
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+}
+
+html[lang="ka"] .knowledge-statement h2 {
+  font-size: clamp(2.65rem, 5.3vw, 6.1rem);
+  line-height: 1.12;
+  letter-spacing: -0.026em;
+}
+
+html[lang="ka"] .role-row h3 {
+  font-size: clamp(1.2rem, 1.85vw, 1.75rem);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+html[lang="ka"] .start-copy h2 {
+  font-size: clamp(2.75rem, 5.2vw, 5.9rem);
+  line-height: 1.12;
+  letter-spacing: -0.026em;
+}
+
+@media (max-width: 760px) {
+  html[lang="ka"] .hero h1 {
+    font-size: clamp(3rem, 15vw, 4.45rem);
+  }
+
+  html[lang="ka"] .section-heading h2,
+  html[lang="ka"] .principles-intro h2,
+  html[lang="ka"] .roles-heading h2 {
+    font-size: clamp(2.3rem, 10.7vw, 3.75rem);
+  }
+
+  html[lang="ka"] .knowledge-statement h2 {
+    font-size: clamp(2.55rem, 12vw, 4.35rem);
+  }
+
+  html[lang="ka"] .role-row h3 {
+    font-size: 1.18rem;
+  }
+}
+
+@media (max-width: 500px) {
+  html[lang="ka"] .start-copy h2 {
+    font-size: clamp(2.5rem, 12vw, 3.9rem);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
