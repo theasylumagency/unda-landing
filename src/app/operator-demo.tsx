@@ -1,211 +1,166 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  DemoContent,
+  ResolutionCopy,
+  ScenarioContent,
+  ScenarioId,
+} from "@/content/home";
 
-type ScenarioId = "missing" | "wrong" | "service";
 type Policy = "refund" | "replacement";
 type Inventory = "stock" | "out";
 type Delivery = "delayed" | "lost";
 type MobilePanel = "customer" | "operator";
-
-type Scenario = {
-  id: ScenarioId;
-  label: string;
-  message: string;
-  issue: string;
-  intent: string;
-  record: string;
-  item: string;
-  paid: string;
-};
+type SourceId = "policy" | "orders" | "courier" | "inventory" | "payments" | "crm";
 
 type DemoStep = {
   label: string;
   title: string;
   detail: string;
-  source?: string;
+  source?: SourceId;
 };
 
-const scenarios: Scenario[] = [
-  {
-    id: "missing",
-    label: "Missing order",
-    message:
-      "My order is three days late. The courier never called me. I don’t need it anymore — refund my money.",
-    issue: "Missing order",
-    intent: "Refund",
-    record: "Order #88492",
-    item: "Wireless Headphones",
-    paid: "€129",
-  },
-  {
-    id: "wrong",
-    label: "Wrong item",
-    message:
-      "You sent me the wrong product and now nobody is answering. I want this fixed today.",
-    issue: "Wrong item",
-    intent: "Replacement",
-    record: "Order #88492",
-    item: "Wireless Headphones",
-    paid: "€129",
-  },
-  {
-    id: "service",
-    label: "Service complaint",
-    message:
-      "I paid for the full service, but half the work was never completed. I want an explanation and a refund.",
-    issue: "Incomplete service",
-    intent: "Refund",
-    record: "Case #88492",
-    item: "Onboarding service",
-    paid: "€420",
-  },
-];
+function interpolate(
+  template: string,
+  values: Record<string, string>,
+): string {
+  return Object.entries(values).reduce(
+    (result, [key, value]) => result.replaceAll(`{${key}}`, value),
+    template,
+  );
+}
 
-const sourceNames = ["Policy", "Orders", "Courier", "Inventory", "Payments", "CRM"];
+function resolveCopy(
+  copy: ResolutionCopy,
+  values: Record<string, string>,
+) {
+  return {
+    title: interpolate(copy.title, values),
+    action: interpolate(copy.action, values),
+    outcome: interpolate(copy.outcome, values),
+    response: interpolate(copy.response, values),
+  };
+}
 
 function getResolution(
-  scenario: Scenario,
+  content: DemoContent,
+  scenario: ScenarioContent,
   policy: Policy,
   inventory: Inventory,
   delivery: Delivery,
 ) {
+  const values = {
+    paid: scenario.paid,
+    deliveryStatus:
+      delivery === "lost"
+        ? content.conditions.lost.toLowerCase()
+        : content.conditions.delayed.toLowerCase(),
+    inventoryStatus:
+      inventory === "out"
+        ? content.conditions.outOfStock.toLowerCase()
+        : content.conditions.inStock.toLowerCase(),
+  };
+
   if (scenario.id === "service") {
-    return {
-      title: "Partial refund selected",
-      action: `${scenario.paid} service review opened · 50% refund initiated`,
-      outcome: "Refund initiated · Review opened",
-      response:
-        "I’m sorry this was left incomplete. I checked your service record and confirmed that only half of the agreed work was delivered. I have initiated a 50% refund and opened a priority review for the remaining work. A specialist will confirm the next step today.",
-    };
+    return resolveCopy(content.resolutions.service, values);
   }
 
   if (scenario.id === "wrong") {
     if (inventory === "stock") {
-      return {
-        title: "Priority replacement selected",
-        action: "Replacement created · Priority delivery added",
-        outcome: "Replacement shipped · Case resolved",
-        response:
-          "I’m sorry we sent the wrong item. I verified your order and confirmed the error. A replacement is in stock, so I have created a priority shipment at no additional cost and added a 20% discount code, SORRY20, to your account.",
-      };
+      return resolveCopy(content.resolutions.wrongStock, values);
     }
-    return {
-      title: policy === "refund" ? "Full refund selected" : "Manual review selected",
-      action:
-        policy === "refund"
-          ? `${scenario.paid} refund initiated · Return waived`
-          : "Priority review opened · Customer callback requested",
-      outcome: policy === "refund" ? "Refund initiated · Case resolved" : "Review opened",
-      response:
-        policy === "refund"
-          ? `I’m sorry we sent the wrong item. A replacement is currently unavailable, so I have issued a full refund of ${scenario.paid}. You do not need to return the incorrect item.`
-          : "I’m sorry we sent the wrong item. A replacement is currently unavailable and your policy requires approval before a refund, so I have opened a priority review and requested a callback today.",
-    };
+
+    return resolveCopy(
+      policy === "refund"
+        ? content.resolutions.wrongRefund
+        : content.resolutions.wrongReview,
+      values,
+    );
   }
 
   if (delivery === "delayed" && inventory === "stock") {
-    return {
-      title: "Customer decision required",
-      action: "Options prepared · Priority delivery or full refund",
-      outcome: "Customer choice required",
-      response:
-        "Your order is delayed but still in transit. I can either upgrade the shipment to priority delivery at no cost or cancel the order and issue a full refund. Which option would you prefer?",
-    };
+    return resolveCopy(content.resolutions.delayedChoice, values);
   }
 
   if (policy === "replacement" && inventory === "stock") {
-    return {
-      title: "Priority replacement selected",
-      action: "Replacement created · New tracking ID assigned",
-      outcome: "Replacement shipped · Case resolved",
-      response:
-        "I checked the delivery status and confirmed that the original package was lost in transit. A replacement is available, so I have created a new priority shipment at no additional cost. You will receive the new tracking information shortly.",
-    };
+    return resolveCopy(content.resolutions.replacementStock, values);
   }
 
   if (policy === "replacement" && inventory === "out") {
-    return {
-      title: "Manual approval selected",
-      action: "Refund exception requested · CRM case escalated",
-      outcome: "Approval requested · Case escalated",
-      response:
-        "I confirmed that the package was lost and the item is currently out of stock. Your policy requires approval before a refund, so I have escalated the case with all checks completed. You will receive confirmation today.",
-    };
+    return resolveCopy(content.resolutions.replacementOut, values);
   }
 
-  return {
-    title: "Full refund selected",
-    action: `${scenario.paid} refund initiated · SORRY20 created`,
-    outcome: "Refund initiated · Case resolved",
-    response: `I’m very sorry about this. I checked your order and the courier has marked the package as ${delivery === "lost" ? "lost in transit" : "delayed"}. Since the item is currently ${inventory === "out" ? "out of stock" : "available"}, I have issued a full refund of ${scenario.paid}. I have also added a 20% discount code, SORRY20, to your account.`,
-  };
+  return resolveCopy(content.resolutions.defaultRefund, values);
 }
 
 function buildSteps(
-  scenario: Scenario,
+  content: DemoContent,
+  scenario: ScenarioContent,
   policy: Policy,
   inventory: Inventory,
   delivery: Delivery,
   resolution: ReturnType<typeof getResolution>,
 ): DemoStep[] {
-  const policyText =
-    policy === "refund"
-      ? "Full refunds are allowed when delivery fails."
-      : "Replace when stock is available. Refunds need approval.";
+  const copy = content.steps;
 
   return [
     {
-      label: "UNDERSTAND",
-      title: "Request understood",
-      detail: `${scenario.issue} · ${scenario.intent} · Angry · High priority`,
+      label: copy.labels[0],
+      title: copy.understood,
+      detail: interpolate(copy.understoodDetail, {
+        issue: scenario.issue,
+        intent: scenario.intent,
+      }),
     },
     {
-      label: "KNOWLEDGE",
-      title: "Relevant policy found",
-      detail: `Section 4.2 · ${policyText}`,
-      source: "Policy",
-    },
-    {
-      label: "ORDERS",
-      title: `${scenario.record} found`,
-      detail: `${scenario.item} · Paid ${scenario.paid} · Anna K.`,
-      source: "Orders",
-    },
-    {
-      label: "DELIVERY",
-      title: "Courier status verified",
+      label: copy.labels[1],
+      title: copy.policyFound,
       detail:
-        delivery === "lost"
-          ? "Lost in transit · Last update yesterday, 17:42"
-          : "Delayed · New estimate in 2 days",
-      source: "Courier",
+        policy === "refund" ? copy.policyRefund : copy.policyReplacement,
+      source: "policy",
     },
     {
-      label: "INVENTORY",
-      title: "Availability checked",
+      label: copy.labels[2],
+      title: interpolate(copy.recordFound, { record: scenario.record }),
+      detail: interpolate(copy.recordDetail, {
+        item: scenario.item,
+        paid: scenario.paid,
+      }),
+      source: "orders",
+    },
+    {
+      label: copy.labels[3],
+      title: copy.courierVerified,
       detail:
-        inventory === "stock"
-          ? `${scenario.item} · In stock`
-          : `${scenario.item} · Out of stock · Restock in 12 days`,
-      source: "Inventory",
+        delivery === "lost" ? copy.deliveryLost : copy.deliveryDelayed,
+      source: "courier",
     },
     {
-      label: "DECIDE",
+      label: copy.labels[4],
+      title: copy.availabilityChecked,
+      detail: interpolate(
+        inventory === "stock" ? copy.inventoryStock : copy.inventoryOut,
+        { item: scenario.item },
+      ),
+      source: "inventory",
+    },
+    {
+      label: copy.labels[5],
       title: resolution.title,
-      detail: "Policy, live data and customer intent aligned",
+      detail: copy.decisionDetail,
     },
     {
-      label: "ACT",
-      title: "Operations completed",
+      label: copy.labels[6],
+      title: copy.operationsCompleted,
       detail: resolution.action,
-      source: "Payments",
+      source: "payments",
     },
     {
-      label: "RESOLVE",
-      title: "CRM updated",
-      detail: `Case #CR-1092 · ${resolution.outcome}`,
-      source: "CRM",
+      label: copy.labels[7],
+      title: copy.crmUpdated,
+      detail: interpolate(copy.crmDetail, { outcome: resolution.outcome }),
+      source: "crm",
     },
   ];
 }
@@ -269,9 +224,9 @@ function TypedResponse({ text }: { text: string }) {
   );
 }
 
-export function OperatorDemo() {
+export function OperatorDemo({ content }: { content: DemoContent }) {
   const [scenarioId, setScenarioId] = useState<ScenarioId>("missing");
-  const [message, setMessage] = useState(scenarios[0].message);
+  const [message, setMessage] = useState(content.scenarios[0].message);
   const [policy, setPolicy] = useState<Policy>("refund");
   const [inventory, setInventory] = useState<Inventory>("out");
   const [delivery, setDelivery] = useState<Delivery>("lost");
@@ -281,14 +236,23 @@ export function OperatorDemo() {
   const runId = useRef(0);
 
   const scenario =
-    scenarios.find((item) => item.id === scenarioId) ?? scenarios[0];
+    content.scenarios.find((item) => item.id === scenarioId) ??
+    content.scenarios[0];
   const resolution = useMemo(
-    () => getResolution(scenario, policy, inventory, delivery),
-    [scenario, policy, inventory, delivery],
+    () => getResolution(content, scenario, policy, inventory, delivery),
+    [content, scenario, policy, inventory, delivery],
   );
   const steps = useMemo(
-    () => buildSteps(scenario, policy, inventory, delivery, resolution),
-    [scenario, policy, inventory, delivery, resolution],
+    () =>
+      buildSteps(
+        content,
+        scenario,
+        policy,
+        inventory,
+        delivery,
+        resolution,
+      ),
+    [content, scenario, policy, inventory, delivery, resolution],
   );
   const complete = progress >= steps.length;
 
@@ -314,7 +278,7 @@ export function OperatorDemo() {
     return () => window.clearInterval(interval);
   }, [running, steps.length]);
 
-  function selectScenario(next: Scenario) {
+  function selectScenario(next: ScenarioContent) {
     if (running) return;
     setScenarioId(next.id);
     setMessage(next.message);
@@ -330,20 +294,35 @@ export function OperatorDemo() {
     setMobilePanel("operator");
   }
 
+  const sourceIds: SourceId[] = [
+    "policy",
+    "orders",
+    "courier",
+    "inventory",
+    "payments",
+    "crm",
+  ];
+
   return (
     <div className="demo-shell">
       <div className="conditions">
         <div className="conditions-copy">
-          <strong>Change the business conditions</strong>
-          <span>The same operator will make a different decision.</span>
+          <strong>{content.conditions.title}</strong>
+          <span>{content.conditions.supporting}</span>
         </div>
         <div className="conditions-grid">
           <SegmentedControl
-            label="Company policy"
+            label={content.conditions.policy}
             value={policy}
             options={[
-              { value: "refund", label: "Refund allowed" },
-              { value: "replacement", label: "Replacement only" },
+              {
+                value: "refund",
+                label: content.conditions.refundAllowed,
+              },
+              {
+                value: "replacement",
+                label: content.conditions.replacementOnly,
+              },
             ]}
             onChange={(value) => {
               setPolicy(value);
@@ -352,11 +331,11 @@ export function OperatorDemo() {
             disabled={running}
           />
           <SegmentedControl
-            label="Inventory"
+            label={content.conditions.inventory}
             value={inventory}
             options={[
-              { value: "stock", label: "In stock" },
-              { value: "out", label: "Out of stock" },
+              { value: "stock", label: content.conditions.inStock },
+              { value: "out", label: content.conditions.outOfStock },
             ]}
             onChange={(value) => {
               setInventory(value);
@@ -365,11 +344,11 @@ export function OperatorDemo() {
             disabled={running}
           />
           <SegmentedControl
-            label="Delivery status"
+            label={content.conditions.delivery}
             value={delivery}
             options={[
-              { value: "delayed", label: "Delayed" },
-              { value: "lost", label: "Lost in transit" },
+              { value: "delayed", label: content.conditions.delayed },
+              { value: "lost", label: content.conditions.lost },
             ]}
             onChange={(value) => {
               setDelivery(value);
@@ -380,14 +359,18 @@ export function OperatorDemo() {
         </div>
       </div>
 
-      <div className="mobile-tabs" role="tablist" aria-label="Demo panels">
+      <div
+        className="mobile-tabs"
+        role="tablist"
+        aria-label={content.tabs.label}
+      >
         <button
           type="button"
           role="tab"
           aria-selected={mobilePanel === "customer"}
           onClick={() => setMobilePanel("customer")}
         >
-          Customer view
+          {content.tabs.customer}
         </button>
         <button
           type="button"
@@ -395,24 +378,26 @@ export function OperatorDemo() {
           aria-selected={mobilePanel === "operator"}
           onClick={() => setMobilePanel("operator")}
         >
-          Live operator
+          {content.tabs.operator}
         </button>
       </div>
 
       <div className="demo-workspace">
         <section
-          className={`customer-panel ${mobilePanel === "customer" ? "mobile-active" : ""}`}
-          aria-label="Customer chat"
+          className={`customer-panel ${
+            mobilePanel === "customer" ? "mobile-active" : ""
+          }`}
+          aria-label={content.customer.panelLabel}
         >
           <div className="panel-header">
             <div>
-              <span className="avatar">AK</span>
+              <span className="avatar">{content.customer.initials}</span>
               <span>
-                <strong>Anna K.</strong>
+                <strong>{content.customer.name}</strong>
                 <small>{scenario.record}</small>
               </span>
             </div>
-            <span className="online-status">Online</span>
+            <span className="online-status">{content.customer.online}</span>
           </div>
 
           <div className="chat-body" aria-live="polite">
@@ -420,26 +405,36 @@ export function OperatorDemo() {
               <div className="message customer-message">{message}</div>
             ) : (
               <div className="chat-empty">
-                <span>Customer resolution</span>
-                <strong>How can we help?</strong>
+                <span>{content.customer.emptyEyebrow}</span>
+                <strong>{content.customer.emptyTitle}</strong>
               </div>
             )}
             {complete ? (
               <div className="message operator-message">
-                <span className="mini-wordmark">unda.ai operator</span>
-                <TypedResponse key={resolution.response} text={resolution.response} />
+                <span className="mini-wordmark">
+                  {content.customer.operatorName}
+                </span>
+                <TypedResponse
+                  key={resolution.response}
+                  text={resolution.response}
+                />
                 <small>{resolution.outcome}</small>
               </div>
             ) : null}
           </div>
 
           <form className="chat-compose" onSubmit={runDemo}>
-            <div className="presets" aria-label="Example requests">
-              {scenarios.map((item) => (
+            <div
+              className="presets"
+              aria-label={content.customer.presetsLabel}
+            >
+              {content.scenarios.map((item) => (
                 <button
                   type="button"
                   key={item.id}
-                  className={item.id === scenarioId ? "preset active" : "preset"}
+                  className={
+                    item.id === scenarioId ? "preset active" : "preset"
+                  }
                   disabled={running}
                   onClick={() => selectScenario(item)}
                 >
@@ -448,7 +443,7 @@ export function OperatorDemo() {
               ))}
             </div>
             <label className="sr-only" htmlFor="customer-message">
-              Customer message
+              {content.customer.messageLabel}
             </label>
             <textarea
               id="customer-message"
@@ -458,7 +453,7 @@ export function OperatorDemo() {
                 setProgress(0);
               }}
               disabled={running}
-              placeholder="Describe the problem as an angry customer…"
+              placeholder={content.customer.placeholder}
               rows={3}
             />
             <button
@@ -466,50 +461,65 @@ export function OperatorDemo() {
               type="submit"
               disabled={running || !message.trim()}
             >
-              {running ? "Operator working…" : complete ? "Run again" : "Send to operator"}
+              {running
+                ? content.customer.working
+                : complete
+                  ? content.customer.runAgain
+                  : content.customer.send}
               <span aria-hidden="true">{running ? "···" : "↗"}</span>
             </button>
           </form>
         </section>
 
         <section
-          className={`operator-panel ${mobilePanel === "operator" ? "mobile-active" : ""}`}
-          aria-label="Live operator activity"
+          className={`operator-panel ${
+            mobilePanel === "operator" ? "mobile-active" : ""
+          }`}
+          aria-label={content.operator.panelLabel}
         >
           <div className="operator-panel-header">
             <div>
-              <span className={running ? "operator-pulse active" : "operator-pulse"} />
+              <span
+                className={
+                  running ? "operator-pulse active" : "operator-pulse"
+                }
+              />
               <span>
-                <strong>Customer Resolution Operator</strong>
+                <strong>{content.operator.name}</strong>
                 <small>
-                  {running ? "Working on case" : complete ? "Case resolved" : "Operator ready"}
+                  {running
+                    ? content.operator.working
+                    : complete
+                      ? content.operator.resolved
+                      : content.operator.ready}
                 </small>
               </span>
             </div>
-            <span className="live-badge">LIVE</span>
+            <span className="live-badge">{content.operator.live}</span>
           </div>
 
           <div className="operator-stage">
             {progress === 0 ? (
               <div className="operator-ready">
-                <span className="ready-mark">O</span>
-                <strong>Waiting for a customer request.</strong>
-                <p>
-                  The operator can use company knowledge and connected tools to
-                  resolve the case.
-                </p>
+                <span className="ready-mark" aria-hidden="true">●</span>
+                <strong>{content.operator.waiting}</strong>
+                <p>{content.operator.waitingCopy}</p>
               </div>
             ) : (
               <ol className="step-list" aria-live="polite">
                 {steps.slice(0, progress).map((step, index) => (
                   <li
                     className={
-                      running && index === progress - 1 ? "operator-step current" : "operator-step done"
+                      running && index === progress - 1
+                        ? "operator-step current"
+                        : "operator-step done"
                     }
                     key={`${step.label}-${step.title}`}
                   >
                     <span className="step-index">
-                      {index < progress - 1 || complete ? "✓" : String(index + 1).padStart(2, "0")}
+                      {index < progress - 1 || complete
+                        ? "✓"
+                        : String(index + 1).padStart(2, "0")}
                     </span>
                     <div>
                       <small>{step.label}</small>
@@ -522,15 +532,23 @@ export function OperatorDemo() {
             )}
           </div>
 
-          <div className="sources" aria-label="Connected sources">
-            {sourceNames.map((source) => {
+          <div
+            className="sources"
+            aria-label={content.operator.sourcesLabel}
+          >
+            {sourceIds.map((sourceId, index) => {
               const sourceActive = steps
                 .slice(0, progress)
-                .some((step) => step.source === source);
+                .some((step) => step.source === sourceId);
               return (
-                <span className={sourceActive ? "source-chip active" : "source-chip"} key={source}>
+                <span
+                  className={
+                    sourceActive ? "source-chip active" : "source-chip"
+                  }
+                  key={sourceId}
+                >
                   <i />
-                  {source}
+                  {content.operator.sources[index]}
                 </span>
               );
             })}
