@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import {
-  getBrowserLocale,
-  getRequestCountry,
+  getInitialLocale,
   isLocale,
   type Locale,
 } from "@/lib/i18n";
 
 const localeCookie = "unda_locale";
+const localeCookieMaxAge = 60 * 60 * 24 * 365;
 
 function persistedLocale(request: NextRequest): Locale | null {
   const value = request.cookies.get(localeCookie)?.value;
@@ -15,10 +15,22 @@ function persistedLocale(request: NextRequest): Locale | null {
 }
 
 function resolveLocale(request: NextRequest): Locale {
-  const persisted = persistedLocale(request);
-  if (persisted) return persisted;
-  if (getRequestCountry(request) === "GE") return "ka";
-  return getBrowserLocale(request.headers.get("accept-language"));
+  return persistedLocale(request) ?? getInitialLocale(request);
+}
+
+function rememberLocale(
+  response: NextResponse,
+  locale: Locale,
+  request: NextRequest,
+) {
+  response.cookies.set(localeCookie, locale, {
+    path: "/",
+    maxAge: localeCookieMaxAge,
+    sameSite: "lax",
+    secure: request.nextUrl.protocol === "https:",
+  });
+
+  return response;
 }
 
 export function proxy(request: NextRequest) {
@@ -26,20 +38,17 @@ export function proxy(request: NextRequest) {
   const firstSegment = pathname.split("/").filter(Boolean)[0];
 
   if (firstSegment && isLocale(firstSegment)) {
-    const response = NextResponse.next();
-    response.cookies.set(localeCookie, firstSegment, {
-      path: "/",
-      maxAge: 60 * 60 * 24 * 365,
-      sameSite: "lax",
-      secure: request.nextUrl.protocol === "https:",
-    });
-    return response;
+    return rememberLocale(NextResponse.next(), firstSegment, request);
   }
 
   if (pathname === "/") {
+    const locale = resolveLocale(request);
     const url = request.nextUrl.clone();
-    url.pathname = `/${resolveLocale(request)}`;
-    return NextResponse.redirect(url);
+    url.pathname = `/${locale}`;
+
+    const response = NextResponse.redirect(url);
+    response.headers.set("Cache-Control", "private, no-store");
+    return rememberLocale(response, locale, request);
   }
 
   return NextResponse.next();

@@ -19,17 +19,6 @@ export function getRequestCountry(request: Request): string | null {
   return country?.trim().toUpperCase() || null;
 }
 
-export function getBrowserLocale(acceptLanguage: string | null): Locale {
-  if (!acceptLanguage) return defaultLocale;
-
-  const languages = acceptLanguage
-    .split(",")
-    .map((part) => part.trim().split(";")[0]?.toLowerCase())
-    .filter(Boolean);
-
-  return languages.some(
-    (language) => language === "ka" || language?.startsWith("ka-"),
-  )
-    ? "ka"
-    : defaultLocale;
+export function getInitialLocale(request: Request): Locale {
+  return getRequestCountry(request) === "GE" ? "ka" : defaultLocale;
 }
