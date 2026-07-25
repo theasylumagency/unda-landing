@@ -19,10 +19,10 @@ export const en: HomeContent = {
     homeLabel: "unda.ai home",
   },
   hero: {
-    eyebrow: "AI OPERATORS FOR REAL WORK",
-    title: "Chaos, made operational.",
+    eyebrow: "CUSTOM AI OPERATORS",
+    title: "Routine no longer has to be yours.",
     supporting:
-      "Turn scattered knowledge, rules and tools into an operator that gets the work done.",
+      "Built around your business's knowledge, rules and tools, AI operators take over repetitive work and keep it moving.",
     cta: "See an operator at work",
     index: "unda.ai / operator platform",
   },
