@@ -4,8 +4,8 @@ cd "$(dirname "$0")"
 # Only install alongside the approved public site. Do not modify the real app.
 fail(){ echo "STOP $*" >&2; exit 1; }
 [[ $EUID == 0 ]] || fail 'run with sudo'
-[[ -x /usr/bin/node ]] || fail 'missing Node'
-/usr/bin/node -e 'if(+process.versions.node.split(".")[0]<24) process.exit(1)'
+[[ -x /usr/local/bin/node ]] || fail 'missing Node'
+/usr/local/bin/node -e 'if(+process.versions.node.split(".")[0]<24) process.exit(1)'
 exec 9>/run/lock/unda-public.lock
 flock -n 9 || fail 'busy'
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -30,7 +30,7 @@ fi
 ip4=$(getent ahostsv4 app.unda.pro | awk 'NR==1{print $1}')
 [[ -n "$ip4" ]] && ip -4 -o addr show scope global | grep -F " $ip4/" >/dev/null || fail 'DNS mismatch'
 if ! systemctl is-active --quiet unda-sandbox && [[ -n "$(ss -Hln 'sport = :3018')" ]]; then fail 'port in use'; fi
-/usr/bin/node --test test.mjs
+/usr/local/bin/node --test test.mjs
 digest=$(sha256sum *.mjs trial.* app.conf unda-sandbox.service up.sh | sha256sum | cut -c1-12)
 dest=/opt/unda-sandbox/$digest
 root=/var/www/unda-public/trial-$digest
@@ -42,7 +42,7 @@ install -m 0644 trial.css trial.js "$base"/assets/{ka.woff2,latin.woff2,wave.svg
 if [[ ! -d "$root" ]]; then
     staging=$(mktemp -d /var/www/unda-public/.new.XXXXXXXX)
     cp -R "$base/." "$staging/"
-    /usr/bin/node landing.mjs "$staging"
+    /usr/local/bin/node landing.mjs "$staging"
     chmod -R u=rwX,go=rX "$staging"
     mv -T "$staging" "$root"
 fi
