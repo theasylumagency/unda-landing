@@ -1,0 +1,60 @@
+@font-face{font-family:Unda;src:url('./ka.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+10A0-10FF,U+1C90-1CBF,U+2D00-2D2F,U+20BE}
+@font-face{font-family:Unda;src:url('./latin.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2113,U+2190-21ff}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fb;color:#10141b;font:400 16px/1.65 Unda,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+header,footer,ol,.logo,li,.row,.plan,.primary{display:flex;align-items:center}
+header{max-width:1420px;margin:auto;height:96px;padding:0 6vw;gap:24px}
+a,button{color:inherit;text-decoration:none}
+button,input,textarea{font:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid #5285e1;outline-offset:4px}
+.logo{font-size:26px;font-weight:720;gap:10px;letter-spacing:-.045em;margin-right:auto}
+.tag{background:#e2edfd;color:#183962;font-size:13px;border-radius:30px;padding:6px 15px;font-weight:560}
+main{width:min(590px,92%);margin:clamp(1rem,4vh,4rem) auto 0}
+ol{list-style:none;justify-content:space-between;padding:0 10px;margin:0 0 24px;color:#606978;font-size:14px}
+li{gap:8px}
+li span,.success{display:grid;place-items:center;border-radius:50%;width:30px;height:30px;background:#e6eaf0;font-size:14px}
+[aria-current]{color:#0a0c12;font-weight:600}
+[aria-current] span{background:#0a0c12;color:white}
+.done span,.success{background:#dceee8;color:#165741}
+.success{margin-bottom:20px;font-size:26px;width:54px;height:54px}
+article{background:white;border:1px solid #e2e6ee;box-shadow:0 16px 56px #17274a08;border-radius:22px}
+.content{padding:clamp(22px,4vw,48px)}
+h1{font-size:clamp(24px,4vw,34px);font-weight:610;line-height:1.32;letter-spacing:-.04em;margin:0}
+p{font-size:16px;color:#525c6c;margin:14px 0 0}
+.eyebrow{font-size:14px;font-weight:600;margin:0 0 8px;color:#3a5e8c}
+.text,footer{font-size:14px;font-weight:510;color:#344c6a}
+.text{text-decoration:underline;text-underline-offset:4px}
+.text:hover,footer a:hover{color:#06111d}
+.plan,.row{justify-content:space-between}
+.plan{border-block:1px solid #dfe4ed;padding:18px 0;margin:24px 0 10px}
+.plan>div+div{text-align:right}
+.plan strong{font-size:21px;font-weight:600;letter-spacing:-.03em}
+small{display:block;color:#546274;font-size:14px}
+.primary{margin-top:26px;justify-content:center;background:#0a0c12;color:white;font-weight:550;letter-spacing:-.015em;font-size:16px;gap:12px;min-height:54px;padding:12px 16px;border-radius:50px;width:100%;text-align:center}
+.primary:hover{background:#203e63}
+.primary span{font-size:20px;line-height:1}
+.help{font-size:14px;line-height:1.7;color:#596376}
+.sample{background:linear-gradient(120deg,#e6effb,#eef2fb);border-radius:14px;padding:18px 24px;margin-top:20px;color:#142e4f;font-size:14px}
+.sample strong{font-weight:590}
+#pan{font-weight:550;letter-spacing:.06em;font-size:clamp(17px,4.4vw,23px);margin:12px 0;font-variant-numeric:tabular-nums;user-select:all}
+footer{justify-content:center;gap:12px;color:#626d7b;font-size:13px;margin:30px 0 35px}
+label{font-size:14px;font-weight:570;display:block;margin:22px 0 6px}
+input,textarea{color:inherit;width:100%;padding:12px 15px;border-radius:10px;border:1px solid #b9c2cf;resize:vertical}
+::placeholder{color:#727887}
+[role=alert]{background:#fff1db;color:#793e0c;font-size:15px;padding:12px 16px;border-radius:10px}
+.refresh{display:block;text-align:center;margin-top:22px}
+#saved{font-size:14px;color:#186146}
+#saved:empty{display:none}
+@media (max-width:560px){
+header{height:74px;gap:16px;padding:0 4vw}
+.logo{gap:6px;font-size:20px}.logo svg{width:32px}
+.tag,header .text{font-size:12px}.tag{padding:5px 9px}
+ol{padding:0;font-size:12px;margin-bottom:18px;align-items:flex-start}
+li{flex-direction:column;gap:5px}li span{width:26px;height:26px;font-size:12px}
+.sample{padding:16px}
+p,.primary,textarea{font-size:15px}.help,small,.text{font-size:13px}
+.plan{padding:14px 0;margin-top:20px}
+.primary{margin-top:22px}
+}
+@media(max-width:360px){header{gap:8px}.tag{font-size:11px}.logo{font-size:18px}.content{padding:18px}ol{font-size:11px}.primary{font-size:14px;gap:5px}.sample{padding:12px}.sample .text{font-size:12px}#pan{letter-spacing:.035em}}

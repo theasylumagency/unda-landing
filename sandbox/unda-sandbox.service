@@ -1,0 +1,30 @@
+# UNDA isolated trial
+[Unit]
+Description=UNDA Social isolated Flitt test checkout
+After=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=unda-sandbox
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/node TRIAL_DIR/server.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+InaccessiblePaths=-/srv/unda -/run/postgresql
+CapabilityBoundingSet=
+MemoryMax=256M
+TasksMax=48
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target
