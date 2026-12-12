@@ -47,7 +47,7 @@ export function sandbox(file,gateway=flitt) {
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Robots-Tag','noindex, nofollow');
     res.setHeader('X-Content-Type-Options','nosniff');
-    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('Referrer-Policy','same-origin');
     res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self' https://pay.flitt.com");
     const send=(code,body='')=>{res.writeHead(code,{'Content-Type':'text/html; charset=utf-8'});res.end(body)};
     const go=location=>{res.writeHead(303,{Location:location});res.end()};

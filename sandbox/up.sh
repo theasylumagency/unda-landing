@@ -29,7 +29,7 @@ if [[ ! -e "$site" ]]; then
 fi
 ip4=$(getent ahostsv4 app.unda.pro | awk 'NR==1{print $1}')
 [[ -n "$ip4" ]] && ip -4 -o addr show scope global | grep -F " $ip4/" >/dev/null || fail 'DNS mismatch'
-if ! systemctl is-active --quiet unda-sandbox && [[ -n "$(ss -Hln 'sport = :3018')" ]]; then fail 'port in use'; fi
+if ! systemctl is-active --quiet unda-sandbox && [[ -n "$(ss -Hltn 'sport = :3018')" ]]; then fail 'port in use'; fi
 /usr/local/bin/node --test test.mjs
 digest=$(sha256sum *.mjs trial.* app.conf unda-sandbox.service up.sh | sha256sum | cut -c1-12)
 dest=/opt/unda-sandbox/$digest

@@ -31,6 +31,8 @@ async function harness(t){
     headers:{origin:o,cookie},...(body===null?{}:{method:'POST',body:new URLSearchParams(body)})});
   assert.equal((await call('/sandbox/start','plan=solo&period=month','https://evil.example')).status,403);
   assert.equal((await call('/sandbox/start','plan=custom&period=month')).status,400);
+  const html=await call("/");
+  assert.equal(html.headers.get("referrer-policy"),"same-origin");
   const a=await call('/sandbox/start','plan=studio&period=year&amount=1');
   assert.match(a.headers.get('set-cookie'),/HttpOnly; SameSite=Lax; Secure/);
   cookie=a.headers.get('set-cookie').split(';')[0];
